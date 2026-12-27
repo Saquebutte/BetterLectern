@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -50,6 +51,9 @@ public class RerollController {
     public void start(Minecraft mc) {
         if (mc.player == null || mc.level == null) return;
 
+        // Ferme proprement la fenêtre du villageois côté client ET serveur
+        mc.player.closeContainer();
+
         List<Villager> villagers = mc.level.getEntitiesOfClass(
             Villager.class,
             mc.player.getBoundingBox().inflate(5.0)
@@ -76,7 +80,6 @@ public class RerollController {
 
         state = State.BREAKING_LECTERN;
         ticksInState = 0;
-        mc.gui.setScreen(null);
         sendMsg(mc, "§a[BetterLectern] Reroll lancé !");
     }
 
@@ -92,6 +95,12 @@ public class RerollController {
 
     public void onTick(Minecraft mc) {
         if (state == State.IDLE || mc.player == null || mc.level == null || mc.gameMode == null) return;
+
+        // Dès que les offres du villageois arrivent, on les lit et on ferme en 1 tick
+        if (mc.player.containerMenu instanceof MerchantMenu menu && !menu.getOffers().isEmpty()) {
+            onOffersReceived(mc, menu.getOffers());
+            return;
+        }
 
         if (targetVillager == null || !targetVillager.isAlive() || mc.player.distanceTo(targetVillager) > 6.0) {
             stop(mc, "§c[BetterLectern] Arrêt : trop loin du villageois.");
@@ -148,8 +157,10 @@ public class RerollController {
                 }
             }
             case OPENING_TRADE -> {
-                mc.gameMode.interact(mc.player, targetVillager, new EntityHitResult(targetVillager), InteractionHand.MAIN_HAND);
-                if (ticksInState > 25) {
+                if (ticksInState == 1) {
+                    mc.gameMode.interact(mc.player, targetVillager, new EntityHitResult(targetVillager), InteractionHand.MAIN_HAND);
+                } else if (ticksInState > 20) {
+                    // Réessaye si le villageois n'a pas encore repris son métier
                     state = State.WAITING_PROFESSION;
                     ticksInState = 0;
                 }
@@ -195,7 +206,8 @@ public class RerollController {
             }
         }
 
-        mc.gui.setScreen(null);
+        // Pas de match -> on ferme proprement et on recasse le pupitre
+        mc.player.closeContainer();
         state = State.BREAKING_LECTERN;
         ticksInState = 0;
     }
