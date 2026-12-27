@@ -37,10 +37,9 @@ public abstract class MerchantScreenMixin extends Screen {
 
         this.addRenderableWidget(Button.builder(
             Component.literal("Config Livres"),
-            btn -> mc.setScreen(new BetterLecternScreen(this))
+            btn -> mc.gui.setScreen(new BetterLecternScreen(this))
         ).bounds(10, 34, 95, 20).build());
 
-        // Si le reroll est actif, on vérifie les offres dès que l'écran s'ouvre
         if (running && mc.player != null && mc.player.containerMenu instanceof MerchantMenu menu) {
             if (!menu.getOffers().isEmpty()) {
                 RerollController.INSTANCE.onOffersReceived(mc, menu.getOffers());

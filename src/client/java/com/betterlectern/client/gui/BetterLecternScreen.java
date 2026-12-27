@@ -3,7 +3,6 @@ package com.betterlectern.client.gui;
 import com.betterlectern.client.config.BetterLecternConfig;
 import com.betterlectern.client.config.BetterLecternConfig.BookPreset;
 import com.betterlectern.client.config.BetterLecternConfig.TargetEnchant;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -12,7 +11,7 @@ import java.util.List;
 
 public class BetterLecternScreen extends Screen {
     private final Screen parent;
-    private int currentTab = 0; // 0 = Catalogue, 1 = Ma Liste (Rouge/Vert)
+    private int currentTab = 0;
     private int scrollOffset = 0;
 
     public BetterLecternScreen(Screen parent) {
@@ -25,7 +24,6 @@ public class BetterLecternScreen extends Screen {
         this.clearWidgets();
         int centerX = this.width / 2;
 
-        // Onglets en haut
         this.addRenderableWidget(Button.builder(Component.literal("Catalogue & Favoris"), b -> {
             currentTab = 0;
             scrollOffset = 0;
@@ -45,13 +43,11 @@ public class BetterLecternScreen extends Screen {
             initMyListTab(centerX);
         }
 
-        // Bouton Fermer en bas
         this.addRenderableWidget(Button.builder(Component.literal("Fermer"), b -> onClose())
             .bounds(centerX - 50, this.height - 28, 100, 20).build());
     }
 
     private void initCatalogTab(int centerX) {
-        // Ligne d'actions rapides : Tout ajouter + Tolérance de prix
         this.addRenderableWidget(Button.builder(Component.literal("§a+ Tout ajouter (Niv. Max)"), b -> {
             BetterLecternConfig.INSTANCE.addAllMaxLevel();
             currentTab = 1;
@@ -75,7 +71,6 @@ public class BetterLecternScreen extends Screen {
             init();
         }).bounds(centerX + 82, 42, 73, 20).build());
 
-        // Grille des livres (Favoris en premier)
         List<BookPreset> books = BetterLecternConfig.ALL_LIBRARIAN_BOOKS;
         int startY = 72;
         int cols = 2;
@@ -99,7 +94,6 @@ public class BetterLecternScreen extends Screen {
             }).bounds(x, y, 150, 20).build());
         }
 
-        // Pagination
         if (scrollOffset > 0) {
             this.addRenderableWidget(Button.builder(Component.literal("◀ Précédent"), b -> {
                 scrollOffset = Math.max(0, scrollOffset - perPage);
@@ -126,14 +120,12 @@ public class BetterLecternScreen extends Screen {
             String status = t.obtained ? "§a[OBTENU] " : "§c[RECHERCHÉ] ";
             String label = status + t.displayName + " " + t.minLevel + " (≤ " + t.maxPrice + " ém.)";
 
-            // Clic sur la ligne : bascule Rouge <-> Vert
             this.addRenderableWidget(Button.builder(Component.literal(label), b -> {
                 t.obtained = !t.obtained;
                 BetterLecternConfig.INSTANCE.save();
                 init();
             }).bounds(centerX - 155, y, 260, 20).build());
 
-            // Bouton X pour supprimer de la liste
             this.addRenderableWidget(Button.builder(Component.literal("§cX"), b -> {
                 targets.remove(t);
                 BetterLecternConfig.INSTANCE.save();
@@ -156,26 +148,9 @@ public class BetterLecternScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        super.render(graphics, mouseX, mouseY, delta);
-        // Fond rouge/vert derrière chaque ligne dans l'onglet Ma Liste
-        if (currentTab == 1) {
-            List<TargetEnchant> targets = BetterLecternConfig.INSTANCE.targets;
-            int centerX = this.width / 2;
-            int startY = 50;
-            for (int i = scrollOffset; i < Math.min(targets.size(), scrollOffset + 8); i++) {
-                TargetEnchant t = targets.get(i);
-                int y = startY + ((i - scrollOffset) * 24);
-                int color = t.obtained ? 0x6600AA00 : 0x66AA0000;
-                graphics.fill(centerX - 157, y - 1, centerX + 107, y + 21, color);
-            }
-        }
-    }
-
-    @Override
     public void onClose() {
         if (this.minecraft != null) {
-            this.minecraft.setScreen(parent);
+            this.minecraft.gui.setScreen(parent);
         }
     }
 }

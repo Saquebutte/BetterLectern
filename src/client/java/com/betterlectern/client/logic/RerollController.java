@@ -9,9 +9,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.npc.Villager;
-import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -49,7 +49,6 @@ public class RerollController {
     public void start(Minecraft mc) {
         if (mc.player == null || mc.level == null) return;
 
-        // Cherche le villageois le plus proche (< 5 blocs)
         List<Villager> villagers = mc.level.getEntitiesOfClass(
             Villager.class,
             mc.player.getBoundingBox().inflate(5.0)
@@ -63,7 +62,6 @@ public class RerollController {
             return;
         }
 
-        // Cherche le pupitre le plus proche (< 5 blocs)
         lecternPos = findNearestLectern(mc, targetVillager.blockPosition());
         if (lecternPos == null) {
             sendMsg(mc, "§c[BetterLectern] Aucun pupitre trouvé autour du villageois.");
@@ -77,7 +75,7 @@ public class RerollController {
 
         state = State.BREAKING_LECTERN;
         ticksInState = 0;
-        mc.setScreen(null);
+        mc.gui.setScreen(null);
         sendMsg(mc, "§a[BetterLectern] Reroll lancé !");
     }
 
@@ -116,7 +114,6 @@ public class RerollController {
                 }
                 mc.player.getInventory().setSelectedSlot(axeSlot);
                 mc.gameMode.continueDestroyBlock(lecternPos, Direction.UP);
-                mc.player.swing(InteractionHand.MAIN_HAND);
             }
             case WAITING_PICKUP -> {
                 if (findLecternSlot(mc) != -1 && ticksInState >= 6) {
@@ -140,7 +137,6 @@ public class RerollController {
                     false
                 );
                 mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
-                mc.player.swing(InteractionHand.MAIN_HAND);
                 state = State.WAITING_PROFESSION;
                 ticksInState = 0;
             }
@@ -153,7 +149,6 @@ public class RerollController {
             case OPENING_TRADE -> {
                 mc.gameMode.interact(mc.player, targetVillager, InteractionHand.MAIN_HAND);
                 if (ticksInState > 25) {
-                    // Réessaye si le villageois n'a pas encore pris le métier
                     state = State.WAITING_PROFESSION;
                     ticksInState = 0;
                 }
@@ -175,7 +170,7 @@ public class RerollController {
             for (var entry : stored.entrySet()) {
                 Holder<Enchantment> holder = entry.getKey();
                 int level = entry.getIntValue();
-                String enchantId = holder.unwrapKey().map(k -> k.location().toString()).orElse("");
+                String enchantId = holder.unwrapKey().map(k -> k.identifier().toString()).orElse("");
 
                 for (TargetEnchant target : BetterLecternConfig.INSTANCE.targets) {
                     if (!target.obtained
@@ -183,13 +178,14 @@ public class RerollController {
                         && level >= target.minLevel
                         && emeraldCost <= target.maxPrice) {
 
-                        target.obtained = true; // Passe en VERT !
+                        target.obtained = true;
                         BetterLecternConfig.INSTANCE.save();
 
-                        mc.player.playSound(
-                            target.priority ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.EXPERIENCE_ORB_PICKUP,
-                            1.0f, 1.0f
-                        );
+                        if (target.priority) {
+                            mc.player.playSound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1.0f, 1.0f);
+                        } else {
+                            mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0f, 1.0f);
+                        }
                         stop(mc, "§a[BetterLectern] TROUVÉ : §b" + target.displayName + " " + level
                             + " §apour §e" + emeraldCost + " émeraudes §a!");
                         return;
@@ -198,8 +194,7 @@ public class RerollController {
             }
         }
 
-        // Pas de match -> on ferme l'interface et on recommence
-        mc.setScreen(null);
+        mc.gui.setScreen(null);
         state = State.BREAKING_LECTERN;
         ticksInState = 0;
     }
@@ -208,7 +203,7 @@ public class RerollController {
         int minDur = BetterLecternConfig.INSTANCE.minAxeDurability;
         for (int i = 0; i < 9; i++) {
             ItemStack stack = mc.player.getInventory().getItem(i);
-            if (stack.getItem() instanceof AxeItem) {
+            if (stack.is(ItemTags.AXES)) {
                 int remaining = stack.getMaxDamage() - stack.getDamageValue();
                 if (remaining > minDur) return i;
             }
@@ -240,7 +235,7 @@ public class RerollController {
 
     private void sendMsg(Minecraft mc, String text) {
         if (mc.player != null) {
-            mc.player.displayClientMessage(Component.literal(text), false);
+            mc.player.sendOverlayMessage(Component.literal(text));
         }
     }
 }
