@@ -23,7 +23,7 @@ public class BetterLecternClient implements ClientModInitializer {
             if (screen instanceof MerchantScreen) {
                 boolean running = RerollController.INSTANCE.isRunning();
 
-                Screens.getButtons(screen).add(Button.builder(
+                Screens.getWidgets(screen).add(Button.builder(
                     Component.literal(running ? "§cStop Reroll" : "§aAuto-Reroll"),
                     btn -> {
                         if (RerollController.INSTANCE.isRunning()) {
@@ -34,7 +34,7 @@ public class BetterLecternClient implements ClientModInitializer {
                     }
                 ).bounds(10, 10, 95, 20).build());
 
-                Screens.getButtons(screen).add(Button.builder(
+                Screens.getWidgets(screen).add(Button.builder(
                     Component.literal("Config Livres"),
                     btn -> mc.gui.setScreen(new BetterLecternScreen(screen))
                 ).bounds(10, 34, 95, 20).build());
