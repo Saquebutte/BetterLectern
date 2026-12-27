@@ -20,6 +20,7 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
@@ -147,7 +148,7 @@ public class RerollController {
                 }
             }
             case OPENING_TRADE -> {
-                mc.gameMode.interact(mc.player, targetVillager, InteractionHand.MAIN_HAND);
+                mc.gameMode.interact(mc.player, targetVillager, new EntityHitResult(targetVillager), InteractionHand.MAIN_HAND);
                 if (ticksInState > 25) {
                     state = State.WAITING_PROFESSION;
                     ticksInState = 0;
