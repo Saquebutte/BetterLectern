@@ -2,9 +2,7 @@
 	"required": true,
 	"package": "com.betterlectern.client.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": [
-		"MerchantScreenMixin"
-	],
+	"client": [],
 	"injectors": {
 		"defaultRequire": 1
 	}
